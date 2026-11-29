@@ -31,6 +31,7 @@ Use the WAV files in the project root. Older MP3 and OGG files are in `legacy/` 
 - GitHub Pages site: https://267thao.github.io/reaction-time/
 - Pages deploys from the `master` branch.
 - Before pushing, check `git status`, commit the intended changes, and push to `origin master`.
+- The small corner badge in `index.html` shows the current build version. Increment it for each release so the offline project and deployed site can be compared.
 
 ## Editing guidance
 
