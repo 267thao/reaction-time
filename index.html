@@ -64,7 +64,7 @@
       <div class="setup">
         <div>
           <label for="language" data-en="Language" data-ko="언어">Language</label>
-          <select id="language" aria-label="언어"><option value="en">English</option><option value="ko" selected>한국어</option></select>
+          <select id="language" aria-label="언어"><option value="en">English</option><option value="ko" selected>한국어</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="zh">繁體中文</option></select>
         </div>
         <div>
           <label for="sound" data-en="Sound" data-ko="소리">Sound</label>
@@ -104,14 +104,60 @@
       const result = $('result'), resultLabel = $('result-label'), timeDisplay = $('time'), history = $('history'), cueAudio = $('cue-audio');
       let key = { code: 'ShiftLeft', label: 'Shift' }, state = 'idle', timer = 0, cueAt = 0, audioContext = null, fileSource = null, fileGain = null, held = false, captureKey = false;
       let trials = [], activeSound = 'pink';
+      const uiTranslations = {
+        'A quick listening exercise': { ko:'간단한 청각 반응 테스트', vi:'Bài kiểm tra phản xạ thính giác', th:'แบบทดสอบการตอบสนองทางเสียง', zh:'快速聽覺反應測試' },
+        'Soundcheck': { ko:'사운드체크', vi:'Kiểm tra âm thanh', th:'ทดสอบเสียง', zh:'聲音測試' },
+        'Measure how quickly you react to a sound. A short electric-style tone will play after a random pause. Use the same key each round.': { ko:'소리가 들린 뒤 얼마나 빠르게 반응하는지 측정해 보세요. 잠시 기다리면 짧은 전자음이 재생됩니다. 매 회 같은 키를 사용하세요.', vi:'Đo tốc độ phản ứng của bạn với âm thanh. Một âm báo điện tử ngắn sẽ phát sau khoảng chờ ngẫu nhiên. Hãy dùng cùng một phím trong mỗi lượt.', th:'วัดความเร็วในการตอบสนองต่อเสียงของคุณ เสียงอิเล็กทรอนิกส์สั้น ๆ จะดังหลังจากรอแบบสุ่ม ใช้ปุ่มเดิมในแต่ละรอบ', zh:'測量你對聲音的反應速度。短促的電子音會在隨機等待後播放。每回合請使用相同的按鍵。' },
+        'Reaction time test settings': { ko:'반응 속도 테스트 설정', vi:'Cài đặt bài kiểm tra phản xạ', th:'การตั้งค่าแบบทดสอบเวลาตอบสนอง', zh:'反應時間測試設定' },
+        'Language': { ko:'언어', vi:'Ngôn ngữ', th:'ภาษา', zh:'語言' },
+        'Sound': { ko:'소리', vi:'Âm thanh', th:'เสียง', zh:'聲音' },
+        'Random': { ko:'랜덤', vi:'Ngẫu nhiên', th:'สุ่ม', zh:'隨機' },
+        'Pink Octo': { ko:'핑크 문어', vi:'Bạch tuộc hồng', th:'ปลาหมึกสีชมพู', zh:'粉紅章魚' },
+        'Quiet Tray': { ko:'조용한 쟁반', vi:'Khay yên tĩnh', th:'ถาดเงียบ', zh:'安靜托盤' },
+        'Chicken': { ko:'닭', vi:'Gà', th:'ไก่', zh:'雞' },
+        'Tray 2': { ko:'쟁반 2', vi:'Khay 2', th:'ถาด 2', zh:'托盤 2' },
+        'Tray 3': { ko:'쟁반 3', vi:'Khay 3', th:'ถาด 3', zh:'托盤 3' },
+        'When should your key count?': { ko:'어떤 동작을 측정할까요?', vi:'Khi nào tính phím của bạn?', th:'จะวัดการกดปุ่มเมื่อใด', zh:'何時記錄按鍵反應？' },
+        'When I release it': { ko:'키를 뗄 때', vi:'Khi thả phím', th:'เมื่อปล่อยปุ่ม', zh:'放開按鍵時' },
+        'When I press it': { ko:'키를 누를 때', vi:'Khi nhấn phím', th:'เมื่อกดปุ่ม', zh:'按下按鍵時' },
+        'Reaction key': { ko:'반응 키', vi:'Phím phản ứng', th:'ปุ่มตอบสนอง', zh:'反應按鍵' },
+        'Change key…': { ko:'키 변경…', vi:'Đổi phím…', th:'เปลี่ยนปุ่ม…', zh:'變更按鍵…' },
+        'Select Change key, then press the key you want to use.': { ko:'키 변경을 선택한 뒤 사용할 키를 누르세요.', vi:'Chọn Đổi phím, sau đó nhấn phím bạn muốn sử dụng.', th:'เลือกเปลี่ยนปุ่ม แล้วกดปุ่มที่ต้องการใช้', zh:'選擇變更按鍵，然後按下要使用的按鍵。' },
+        'Volume': { ko:'볼륨', vi:'Âm lượng', th:'ระดับเสียง', zh:'音量' },
+        'Change reaction key': { ko:'반응 키 변경', vi:'Đổi phím phản ứng', th:'เปลี่ยนปุ่มตอบสนอง', zh:'變更反應按鍵' },
+        'Current key': { ko:'현재 키', vi:'Phím hiện tại', th:'ปุ่มปัจจุบัน', zh:'目前按鍵' },
+        'Ready when you are.': { ko:'준비되면 시작하세요.', vi:'Sẵn sàng khi bạn bắt đầu.', th:'พร้อมเมื่อคุณพร้อม', zh:'準備好後即可開始。' },
+        'Choose your settings, then start a round.': { ko:'설정을 선택한 뒤 테스트를 시작하세요.', vi:'Chọn cài đặt rồi bắt đầu một lượt.', th:'เลือกการตั้งค่าแล้วเริ่มรอบทดสอบ', zh:'選擇設定後開始一回合。' },
+        'Start round': { ko:'테스트 시작', vi:'Bắt đầu lượt', th:'เริ่มรอบทดสอบ', zh:'開始回合' },
+        'Cancel round': { ko:'테스트 취소', vi:'Hủy lượt', th:'ยกเลิกรอบทดสอบ', zh:'取消回合' },
+        'Your reaction time': { ko:'반응 시간', vi:'Thời gian phản ứng', th:'เวลาตอบสนอง', zh:'反應時間' },
+        'In release mode, press and hold your chosen key to start. When the tone sounds, let go as quickly as you can. Press mode waits for the tone before you press.': { ko:'키를 뗄 때 모드에서는 선택한 키를 눌러 테스트를 시작하고 계속 누른 채 기다리세요. 소리가 나면 최대한 빨리 키를 떼세요. 키를 누를 때 모드에서는 소리가 난 뒤 키를 누르면 됩니다.', vi:'Ở chế độ thả phím, nhấn giữ phím đã chọn để bắt đầu. Khi nghe âm báo, hãy thả ra nhanh nhất có thể. Chế độ nhấn phím chờ âm báo rồi mới nhấn.', th:'โหมดปล่อยปุ่ม: กดค้างปุ่มที่เลือกเพื่อเริ่ม เมื่อได้ยินเสียงให้ปล่อยปุ่มให้เร็วที่สุด โหมดกดปุ่มจะรอเสียงก่อนแล้วจึงกด', zh:'在放開按鍵模式中，按住選定的按鍵開始。聽到聲音後，請盡快放開。按下按鍵模式會等待聲音播放後再按下。' },
+        'Recent times by sound': { ko:'소리별 최근 기록', vi:'Các kết quả gần đây theo âm thanh', th:'เวลาล่าสุดแยกตามเสียง', zh:'依聲音分類的近期紀錄' }
+      };
+      const dynamicTranslations = {
+        'Round complete.': { ko:'테스트가 끝났습니다.', vi:'Đã hoàn thành lượt.', th:'จบรอบทดสอบแล้ว', zh:'回合完成。' },
+        'Start another round whenever you are ready.': { ko:'준비되면 다시 시작하세요.', vi:'Hãy bắt đầu lượt khác khi bạn sẵn sàng.', th:'พร้อมแล้วให้เริ่มรอบใหม่', zh:'準備好後即可開始另一回合。' },
+        'Audio is unavailable in this browser.': { ko:'이 브라우저에서는 오디오를 사용할 수 없습니다.', vi:'Âm thanh không khả dụng trong trình duyệt này.', th:'เบราว์เซอร์นี้ไม่รองรับเสียง', zh:'此瀏覽器無法使用音訊。' },
+        'Try a current browser with audio enabled.': { ko:'오디오를 지원하는 최신 브라우저를 사용해 보세요.', vi:'Hãy thử trình duyệt hiện đại có bật âm thanh.', th:'ลองใช้เบราว์เซอร์รุ่นใหม่ที่เปิดใช้งานเสียง', zh:'請使用支援音訊的新版瀏覽器。' },
+        'Round cancelled.': { ko:'테스트를 취소했습니다.', vi:'Đã hủy lượt.', th:'ยกเลิกรอบทดสอบแล้ว', zh:'已取消回合。' },
+        'Listen for the tone.': { ko:'소리에 귀 기울이세요.', vi:'Hãy lắng nghe âm báo.', th:'ฟังเสียงสัญญาณ', zh:'請聆聽提示音。' },
+        'Keep your hands ready.': { ko:'키를 누를 준비를 하세요.', vi:'Hãy sẵn sàng với tay trên phím.', th:'เตรียมมือให้พร้อม', zh:'準備好按鍵。' },
+        'Hold steady and listen.': { ko:'키를 누른 채 소리에 귀 기울이세요.', vi:'Giữ phím và lắng nghe.', th:'กดค้างไว้และฟังเสียง', zh:'按住按鍵並聆聽。' },
+        'Keep holding until the sound plays, then release.': { ko:'소리가 날 때까지 누르고 있다가 키를 떼세요.', vi:'Tiếp tục giữ cho đến khi có âm thanh, sau đó thả phím.', th:'กดค้างจนกว่าเสียงจะดัง แล้วจึงปล่อย', zh:'持續按住直到聲音播放，然後放開。' },
+        'The sound will play after a short, random pause.': { ko:'잠시 기다리면 무작위 시점에 소리가 납니다.', vi:'Âm thanh sẽ phát sau một khoảng chờ ngẫu nhiên ngắn.', th:'เสียงจะดังหลังจากรอแบบสุ่มสั้น ๆ', zh:'短暫隨機等待後會播放聲音。' },
+        'Settings updated. Start a round when ready.': { ko:'설정이 업데이트되었습니다. 준비되면 테스트를 시작하세요.', vi:'Đã cập nhật cài đặt. Bắt đầu khi bạn sẵn sàng.', th:'อัปเดตการตั้งค่าแล้ว พร้อมแล้วให้เริ่มรอบ', zh:'設定已更新。準備好後開始回合。' },
+        'Choose a key': { ko:'키를 선택하세요', vi:'Chọn một phím', th:'เลือกปุ่ม', zh:'選擇按鍵' },
+        'Key updated': { ko:'키를 변경했습니다', vi:'Đã cập nhật phím', th:'อัปเดตปุ่มแล้ว', zh:'按鍵已更新' },
+        'Start a round when you are ready.': { ko:'준비되면 테스트를 시작하세요.', vi:'Bắt đầu lượt khi bạn sẵn sàng.', th:'พร้อมแล้วให้เริ่มรอบทดสอบ', zh:'準備好後開始回合。' }
+      };
       const soundName = value => value === 'quiet' ? t('Quiet Tray', '조용한 쟁반') : value === 'chicken' ? t('Chicken', '닭') : value === 'tray2' ? t('Tray 2', '쟁반 2') : value === 'tray3' ? t('Tray 3', '쟁반 3') : t('Pink Octo', '핑크 문어');
       const updateSound = () => { cueAudio.src = activeSound === 'quiet' ? 'quiet%20tray.wav' : activeSound === 'chicken' ? 'chicken.wav' : activeSound === 'tray2' ? 'tray2.wav' : activeSound === 'tray3' ? 'tray3.wav' : 'pink%20octo.wav'; cueAudio.load(); };
       const chooseSound = () => { activeSound = sound.value === 'random' ? ['pink', 'quiet', 'chicken', 'tray2', 'tray3'][Math.floor(Math.random() * 5)] : sound.value; updateSound(); };
       const updateVolume = () => { const level = Number(volume.value) / 100; volumeValue.textContent = `${volume.value}%`; cueAudio.volume = Math.min(1, level); };
-      const t = (en, ko) => language.value === 'ko' ? ko : en;
+      const t = (en, ko) => { if (language.value === 'ko') return ko; if (language.value === 'en') return en; if (/^Hold /.test(en)) return language.value === 'vi' ? 'Giữ phím để bắt đầu lượt.' : language.value === 'th' ? 'กดค้างเพื่อเริ่มรอบ' : '按住按鍵開始回合。'; if (/^Release /.test(en)) return language.value === 'vi' ? `Thả ${en.slice(8, -1)}.` : language.value === 'th' ? `ปล่อย ${en.slice(8, -1)}` : `放開 ${en.slice(8, -1)}。`; if (/^Press /.test(en)) return language.value === 'vi' ? `Nhấn ${en.slice(6, -1)}.` : language.value === 'th' ? `กด ${en.slice(6, -1)}` : `按下 ${en.slice(6, -1)}。`; return (dynamicTranslations[en] && dynamicTranslations[en][language.value]) || (uiTranslations[en] && uiTranslations[en][language.value]) || en; };
       function applyLanguage() {
-        const ko = language.value === 'ko'; document.documentElement.lang = ko ? 'ko' : 'en';
-        document.querySelectorAll('[data-en][data-ko]').forEach(el => { el.textContent = ko ? el.dataset.ko : el.dataset.en; });
+        const ko = language.value === 'ko'; document.documentElement.lang = language.value === 'zh' ? 'zh-Hant' : language.value;
+        document.querySelectorAll('[data-en][data-ko]').forEach(el => { const translated = uiTranslations[el.dataset.en]?.[language.value]; el.textContent = translated || (ko ? el.dataset.ko : el.dataset.en); });
         language.setAttribute('aria-label', t('Language', '언어'));
         sound.setAttribute('aria-label', t('Sound', '소리'));
         document.title = t('Soundcheck — Auditory reaction time', '사운드체크 — 청각 반응 속도');
@@ -168,7 +214,7 @@
       volume.addEventListener('input', updateVolume);
       action.addEventListener('change', () => { if (state !== 'idle' && state !== 'done') stop(); instruction.textContent = 'Settings updated. Start a round when ready.'; });
       document.addEventListener('keydown', e => {
-        if (captureKey) { e.preventDefault(); if (['Control','Alt','Meta'].includes(e.key)) return; key = { code:e.code, label:e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key }; captureKey = false; changeKey.textContent = t('Change key…', '키 변경…'); updateKey(); status.textContent = t('Key updated', '키를 변경했습니다'); instruction.textContent = t('Start a round when you are ready.', '준비되면 테스트를 시작하세요.'); return; }
+        if (captureKey) { e.preventDefault(); if (['Alt','Meta'].includes(e.key)) return; key = { code:e.code, label:e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key }; captureKey = false; changeKey.textContent = t('Change key…', '키 변경…'); updateKey(); status.textContent = t('Key updated', '키를 변경했습니다'); instruction.textContent = t('Start a round when you are ready.', '준비되면 테스트를 시작하세요.'); return; }
         if (!isTarget(e) || e.repeat) return;
         if (action.value === 'release' && (state === 'idle' || state === 'done')) {
           e.preventDefault();
