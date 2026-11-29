@@ -198,9 +198,16 @@
       }
       function unlockAudio() {
         const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        audioContext ||= new Ctx();
-        if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+        if (Ctx) {
+          audioContext ||= new Ctx();
+          if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+        }
+        const previousVolume = cueAudio.volume;
+        cueAudio.volume = 0;
+        try {
+          const unlockPlayback = cueAudio.play();
+          if (unlockPlayback && typeof unlockPlayback.then === 'function') unlockPlayback.then(() => { cueAudio.pause(); cueAudio.currentTime = 0; cueAudio.volume = previousVolume; }).catch(() => { cueAudio.volume = previousVolume; });
+        } catch (_) { cueAudio.volume = previousVolume; }
       }
       function cue() { if (!beep()) return; cueAt = performance.now(); state = 'cue'; }
       function finish() { const ms = Math.max(0, Math.round(performance.now() - cueAt)); trials.unshift({ sound: activeSound, ms }); result.classList.add('show'); resultLabel.textContent = `${soundName(activeSound)} · ${t('Your reaction time', '반응 시간')}`; timeDisplay.textContent = `${ms} ms`; showHistory(); setState('done', t('Round complete.', '테스트가 끝났습니다.'), t('Start another round whenever you are ready.', '준비되면 다시 시작하세요.')); start.hidden = false; cancel.hidden = true; }
