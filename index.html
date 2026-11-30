@@ -105,7 +105,7 @@
       <div class="history-panel"><div class="history" id="history" aria-label="Recent reaction times"></div><button class="secondary clear-records" id="clear-records" type="button" hidden aria-label="Clear all records" title="Clear all records"><span aria-hidden="true">↻</span><span class="sr-only" data-en="Clear all records" data-ko="모든 기록 삭제">Clear all records</span></button></div>
     </section>
   </main>
-  <div class="build-version" aria-label="Build version">v0.3.2</div>
+  <div class="build-version" aria-label="Build version">v0.3.3</div>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
@@ -157,6 +157,8 @@
         'Round cancelled.': { ko:'테스트를 취소했습니다.', vi:'Đã hủy lượt.', th:'ยกเลิกรอบทดสอบแล้ว', zh:'已取消回合。' },
         'Run cancelled.': { ko:'테스트가 취소되었습니다.', vi:'Đã hủy lượt.', th:'ยกเลิกรอบทดสอบแล้ว', zh:'回合已取消。' },
         'You pressed the key before the sound.': { ko:'소리가 나기 전에 키를 눌렀습니다.', vi:'Bạn đã nhấn phím trước khi có âm thanh.', th:'คุณกดปุ่มก่อนเสียงดัง', zh:'你在聲音播放前按下了按鍵。' },
+        'Response was too fast to count.': { ko:'반응이 너무 빨라 기록되지 않았습니다.', vi:'Phản ứng quá nhanh nên không được tính.', th:'ตอบสนองเร็วเกินไปจึงไม่นับ', zh:'反應過快，因此不予計算。' },
+        'Start a new round and wait for the sound.': { ko:'새 테스트를 시작하고 소리를 기다리세요.', vi:'Bắt đầu lượt mới và chờ âm thanh.', th:'เริ่มรอบใหม่และรอเสียง', zh:'開始新回合並等待聲音。' },
         'Listen for the tone.': { ko:'소리에 귀 기울이세요.', vi:'Hãy lắng nghe âm báo.', th:'ฟังเสียงสัญญาณ', zh:'請聆聽提示音。' },
         'Keep your hands ready.': { ko:'키를 누를 준비를 하세요.', vi:'Hãy sẵn sàng với tay trên phím.', th:'เตรียมมือให้พร้อม', zh:'準備好按鍵。' },
         'Hold steady and listen.': { ko:'키를 누른 채 소리에 귀 기울이세요.', vi:'Giữ phím và lắng nghe.', th:'กดค้างไว้และฟังเสียง', zh:'按住按鍵並聆聽。' },
@@ -227,7 +229,7 @@
         } catch (_) { cueAudio.volume = previousVolume; }
       }
       function cue() { if (audioUnlockPromise) { audioUnlockPromise.then(() => { audioUnlockPromise = null; if (state === 'waiting') cue(); }, () => { audioUnlockPromise = null; if (state === 'waiting') cue(); }); return; } if (!beep()) return; cueAt = performance.now(); state = 'cue'; }
-      function finish() { const ms = Math.max(0, Math.round(performance.now() - cueAt)); const previousMaster = getMasterAverage(); trials.unshift({ sound: activeSound, ms }); const currentMaster = getMasterAverage(); result.classList.add('show'); resultLabel.textContent = `${soundName(activeSound)} · ${t('Your reaction time', '반응 시간')}`; timeDisplay.textContent = `${ms} ms`; masterAverageDisplay.textContent = `${Math.round(currentMaster)} ms`; masterChangeDisplay.className = 'master-change'; if (previousMaster !== null) { const change = currentMaster - previousMaster; const roundedChange = Math.round(change); masterChangeDisplay.textContent = `(${roundedChange > 0 ? '+' : roundedChange < 0 ? '−' : '±'}${Math.abs(roundedChange)} ms)`; if (roundedChange < 0) masterChangeDisplay.classList.add('improved'); else if (roundedChange > 0) masterChangeDisplay.classList.add('worse'); } else masterChangeDisplay.textContent = ''; showHistory(); setState('done', t('Round complete.', '테스트가 끝났습니다.'), t('Start another round whenever you are ready.', '준비되면 다시 시작하세요.')); start.hidden = false; cancel.hidden = true; }
+      function finish() { const ms = Math.max(0, Math.round(performance.now() - cueAt)); if (ms <= 80) { result.classList.remove('show'); setState('idle', t('Response was too fast to count.', '반응이 너무 빨라 기록되지 않았습니다.'), t('Start a new round and wait for the sound.', '새 테스트를 시작하고 소리를 기다리세요.')); status.classList.add('failure'); start.hidden = false; cancel.hidden = true; return; } const previousMaster = getMasterAverage(); trials.unshift({ sound: activeSound, ms }); const currentMaster = getMasterAverage(); result.classList.add('show'); resultLabel.textContent = `${soundName(activeSound)} · ${t('Your reaction time', '반응 시간')}`; timeDisplay.textContent = `${ms} ms`; masterAverageDisplay.textContent = `${Math.round(currentMaster)} ms`; masterChangeDisplay.className = 'master-change'; if (previousMaster !== null) { const change = currentMaster - previousMaster; const roundedChange = Math.round(change); masterChangeDisplay.textContent = `(${roundedChange > 0 ? '+' : roundedChange < 0 ? '−' : '±'}${Math.abs(roundedChange)} ms)`; if (roundedChange < 0) masterChangeDisplay.classList.add('improved'); else if (roundedChange > 0) masterChangeDisplay.classList.add('worse'); } else masterChangeDisplay.textContent = ''; showHistory(); setState('done', t('Round complete.', '테스트가 끝났습니다.'), t('Start another round whenever you are ready.', '준비되면 다시 시작하세요.')); start.hidden = false; cancel.hidden = true; }
       function begin() {
         chooseSound();
         unlockAudio();
