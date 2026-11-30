@@ -36,6 +36,7 @@
     .orb.cue { background:var(--warn); box-shadow:0 0 0 10px #ffcb7333,0 0 40px #ffcb73 }
     .orb.done { background:var(--accent); box-shadow:0 0 0 10px #8cf0c533 }
     #status { min-height:1.7em; font-size:1.13rem; font-weight:700; margin:0 0 5px }
+    #status.failure { color:var(--danger); }
     #instruction { min-height:1.5em; color:var(--muted); margin:0; line-height:1.5 }
     .actions { display:flex; justify-content:center; gap:10px; margin-top:18px }
     .primary { min-width:180px; background:var(--accent); color:var(--accent-ink) }
@@ -44,9 +45,16 @@
     .result { display:none; margin-top:18px; text-align:center; border-top:1px solid var(--line); padding-top:17px }
     .result.show { display:block }
     .result strong { color:var(--accent); font-size:2.3rem; letter-spacing:-.04em; display:block }
+    .master-result { margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
+    .master-result strong { font-size:1.45rem; }
+    .master-change { display:block; min-height:1.4em; margin-top:3px; font-weight:750; }
+    .master-change.improved { color:var(--accent); }
+    .master-change.worse { color:var(--danger); }
     .history { align-self:start; margin-top:0; padding-left:20px; border-left:1px solid var(--line); }
+    .history-panel { position:relative; align-self:start; }
     .history h2 { font-size:.95rem; margin:0 0 8px }
     .history h3 { color:#dce2ec; font-size:.88rem; margin:14px 0 6px }
+    .clear-records { position:absolute; top:-8px; right:0; width:42px; min-height:42px; margin:0; padding:6px; font-size:1.35rem; line-height:1; }
     .history ol { color:var(--muted); margin:0; padding-left:22px; display:flex; flex-wrap:wrap; gap:8px 26px }
     .history:empty { display:none }
     .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0 }
@@ -58,11 +66,6 @@
 </head>
 <body>
   <main>
-    <header>
-      <div class="eyebrow" data-en="A quick listening exercise" data-ko="간단한 청각 반응 테스트">A quick listening exercise</div>
-      <h1 data-en="Soundcheck" data-ko="사운드체크">Soundcheck</h1>
-      <p data-en="Measure how quickly you react to a sound. A short electric-style tone will play after a random pause. Use the same key each round." data-ko="소리가 들린 뒤 얼마나 빠르게 반응하는지 측정해 보세요. 잠시 기다리면 짧은 전자음이 재생됩니다. 매 회 같은 키를 사용하세요.">Measure how quickly you react to a sound. A short electric-style tone will play after a random pause. Use the same key each round.</p>
-    </header>
     <section class="card" aria-labelledby="test-heading">
       <h2 id="test-heading" class="sr-only" data-en="Reaction time test settings" data-ko="반응 속도 테스트 설정">Reaction time test settings</h2>
       <div class="test-area">
@@ -73,11 +76,11 @@
         </div>
         <div>
           <label for="sound" data-en="Sound" data-ko="소리">Sound</label>
-          <select id="sound" aria-label="소리"><option value="random" selected data-en="Random" data-ko="랜덤">Random</option><option value="pink" data-en="Pink Octo" data-ko="핑크 문어">Pink Octo</option><option value="quiet" data-en="Quiet Tray" data-ko="조용한 쟁반">Quiet Tray</option><option value="chicken" data-en="Chicken" data-ko="닭">Chicken</option><option value="tray2" data-en="Tray 2" data-ko="쟁반 2">Tray 2</option><option value="tray3" data-en="Tray 3" data-ko="쟁반 3">Tray 3</option></select>
+          <select id="sound" aria-label="소리"><option value="random2" selected data-en="Random" data-ko="랜덤">Random</option><option value="random" data-en="True random" data-ko="완전 랜덤">True random</option><option value="pink" data-en="Pink Octo" data-ko="핑크 문어">Pink Octo</option><option value="quiet" data-en="Quiet Tray" data-ko="조용한 쟁반">Quiet Tray</option><option value="chicken" data-en="Chicken" data-ko="닭">Chicken</option><option value="tray2" data-en="Tray 2" data-ko="쟁반 2">Tray 2</option><option value="tray3" data-en="Tray 3" data-ko="쟁반 3">Tray 3</option></select>
         </div>
         <div>
-          <label for="action" data-en="When should your key count?" data-ko="어떤 동작을 측정할까요?">When should your key count?</label>
-          <select id="action"><option value="release" selected data-en="When I release it" data-ko="키를 뗄 때">When I release it</option><option value="press" data-en="When I press it" data-ko="키를 누를 때">When I press it</option></select>
+          <label for="action" data-en="Reaction mode" data-ko="반응 모드">Reaction mode</label>
+          <select id="action"><option value="release" selected data-en="Easy mode" data-ko="이지 모드">Easy mode</option><option value="hard" data-en="Hard mode" data-ko="하드 모드">Hard mode</option></select>
         </div>
         <div>
           <span class="field-label" data-en="Reaction key" data-ko="반응 키">Reaction key</span>
@@ -95,22 +98,23 @@
         <p id="status" role="status" aria-live="polite" aria-atomic="true" data-en="Ready when you are." data-ko="준비되면 시작하세요.">Ready when you are.</p>
         <p id="instruction" data-en="Choose your settings, then start a round." data-ko="설정을 선택한 뒤 테스트를 시작하세요.">Choose your settings, then start a round.</p>
         <div class="actions"><button class="primary" id="start" type="button" data-en="Start round" data-ko="테스트 시작">Start round</button><button class="secondary" id="cancel" type="button" hidden data-en="Cancel round" data-ko="테스트 취소">Cancel round</button></div>
-        <div class="result" id="result" aria-live="polite"><span id="result-label" data-en="Your reaction time" data-ko="반응 시간">Your reaction time</span><strong id="time">—</strong></div>
+        <div class="result" id="result" aria-live="polite"><span id="result-label" data-en="Your reaction time" data-ko="반응 시간">Your reaction time</span><strong id="time">—</strong><div class="master-result" hidden><span data-en="Overall average" data-ko="전체 평균">Overall average</span><strong id="master-average">—</strong><span class="master-change" id="master-change" aria-live="polite"></span></div></div>
       </div>
-      <p class="hint" data-en="In release mode, press and hold your chosen key to start. When the tone sounds, let go as quickly as you can. Press mode waits for the tone before you press." data-ko="키를 뗄 때 모드에서는 선택한 키를 눌러 테스트를 시작하고 계속 누른 채 기다리세요. 소리가 나면 최대한 빨리 키를 떼세요. 키를 누를 때 모드에서는 소리가 난 뒤 키를 누르면 됩니다.">In release mode, press and hold your chosen key to start. When the tone sounds, let go as quickly as you can. Press mode waits for the tone before you press.</p>
+      <p class="hint" id="hint">In easy mode, press and hold your chosen key to start. When the sound plays, release it as quickly as possible.</p>
       </div>
-      <div class="history" id="history" aria-label="Recent reaction times"></div>
+      <div class="history-panel"><div class="history" id="history" aria-label="Recent reaction times"></div><button class="secondary clear-records" id="clear-records" type="button" hidden aria-label="Clear all records" title="Clear all records"><span aria-hidden="true">↻</span><span class="sr-only" data-en="Clear all records" data-ko="모든 기록 삭제">Clear all records</span></button></div>
     </section>
   </main>
-  <div class="build-version" aria-label="Build version">v0.2.1</div>
+  <div class="build-version" aria-label="Build version">v0.3.2</div>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
       const action = $('action'), sound = $('sound'), keyDisplay = $('key-display'), changeKey = $('change-key'), language = $('language'), volume = $('volume'), volumeValue = $('volume-value');
       const start = $('start'), cancel = $('cancel'), status = $('status'), instruction = $('instruction'), orb = $('orb');
-      const result = $('result'), resultLabel = $('result-label'), timeDisplay = $('time'), history = $('history'), cueAudio = $('cue-audio');
-      let key = { code: 'ShiftLeft', label: 'Shift' }, state = 'idle', timer = 0, cueAt = 0, audioContext = null, fileSource = null, fileGain = null, held = false, captureKey = false;
-      let trials = [], activeSound = 'pink';
+      const result = $('result'), resultLabel = $('result-label'), timeDisplay = $('time'), masterAverageDisplay = $('master-average'), masterChangeDisplay = $('master-change'), history = $('history'), clearRecords = $('clear-records'), cueAudio = $('cue-audio'), hint = $('hint');
+      let key = { code: 'ShiftLeft', label: 'Shift' }, state = 'idle', timer = 0, cueAt = 0, audioContext = null, fileSource = null, fileGain = null, audioUnlockPromise = null, held = false, captureKey = false;
+      let trials = [], activeSound = 'pink', soundBag = [];
+      const getMasterAverage = () => { const categories = ['pink', 'quiet', 'chicken', 'tray2', 'tray3']; const averages = categories.map(category => { const values = trials.filter(trial => trial.sound === category).map(trial => trial.ms); return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null; }).filter(value => value !== null); return averages.length ? averages.reduce((sum, value) => sum + value, 0) / averages.length : null; };
       const uiTranslations = {
         'A quick listening exercise': { ko:'간단한 청각 반응 테스트', vi:'Bài kiểm tra phản xạ thính giác', th:'แบบทดสอบการตอบสนองทางเสียง', zh:'快速聽覺反應測試' },
         'Soundcheck': { ko:'사운드체크', vi:'Kiểm tra âm thanh', th:'ทดสอบเสียง', zh:'聲音測試' },
@@ -119,14 +123,15 @@
         'Language': { ko:'언어', vi:'Ngôn ngữ', th:'ภาษา', zh:'語言' },
         'Sound': { ko:'소리', vi:'Âm thanh', th:'เสียง', zh:'聲音' },
         'Random': { ko:'랜덤', vi:'Ngẫu nhiên', th:'สุ่ม', zh:'隨機' },
+        'True random': { ko:'완전 랜덤', vi:'Ngẫu nhiên thật', th:'สุ่มจริง', zh:'真正隨機' },
         'Pink Octo': { ko:'핑크 문어', vi:'Bạch tuộc hồng', th:'ปลาหมึกสีชมพู', zh:'粉紅章魚' },
         'Quiet Tray': { ko:'조용한 쟁반', vi:'Đĩa yên tĩnh', th:'ถาดเงียบ', zh:'安靜托盤' },
         'Chicken': { ko:'닭', vi:'Gà', th:'ไก่', zh:'雞' },
         'Tray 2': { ko:'쟁반 2', vi:'Đĩa 2', th:'ถาด 2', zh:'托盤 2' },
         'Tray 3': { ko:'쟁반 3', vi:'Đĩa 3', th:'ถาด 3', zh:'托盤 3' },
-        'When should your key count?': { ko:'어떤 동작을 측정할까요?', vi:'Khi nào tính phím của bạn?', th:'จะวัดการกดปุ่มเมื่อใด', zh:'何時記錄按鍵反應？' },
-        'When I release it': { ko:'키를 뗄 때', vi:'Khi thả phím', th:'เมื่อปล่อยปุ่ม', zh:'放開按鍵時' },
-        'When I press it': { ko:'키를 누를 때', vi:'Khi nhấn phím', th:'เมื่อกดปุ่ม', zh:'按下按鍵時' },
+        'Reaction mode': { ko:'반응 모드', vi:'Chế độ phản ứng', th:'โหมดตอบสนอง', zh:'反應模式' },
+        'Easy mode': { ko:'이지 모드', vi:'Chế độ dễ', th:'โหมดง่าย', zh:'簡單模式' },
+        'Hard mode': { ko:'하드 모드', vi:'Chế độ khó', th:'โหมดยาก', zh:'困難模式' },
         'Reaction key': { ko:'반응 키', vi:'Phím phản ứng', th:'ปุ่มตอบสนอง', zh:'反應按鍵' },
         'Change key…': { ko:'키 변경…', vi:'Đổi phím…', th:'เปลี่ยนปุ่ม…', zh:'變更按鍵…' },
         'Select Change key, then press the key you want to use.': { ko:'키 변경을 선택한 뒤 사용할 키를 누르세요.', vi:'Chọn Đổi phím, sau đó nhấn phím bạn muốn sử dụng.', th:'เลือกเปลี่ยนปุ่ม แล้วกดปุ่มที่ต้องการใช้', zh:'選擇變更按鍵，然後按下要使用的按鍵。' },
@@ -138,8 +143,11 @@
         'Start round': { ko:'테스트 시작', vi:'Bắt đầu lượt', th:'เริ่มรอบทดสอบ', zh:'開始回合' },
         'Cancel round': { ko:'테스트 취소', vi:'Hủy lượt', th:'ยกเลิกรอบทดสอบ', zh:'取消回合' },
         'Your reaction time': { ko:'반응 시간', vi:'Thời gian phản ứng', th:'เวลาตอบสนอง', zh:'反應時間' },
-        'In release mode, press and hold your chosen key to start. When the tone sounds, let go as quickly as you can. Press mode waits for the tone before you press.': { ko:'키를 뗄 때 모드에서는 선택한 키를 눌러 테스트를 시작하고 계속 누른 채 기다리세요. 소리가 나면 최대한 빨리 키를 떼세요. 키를 누를 때 모드에서는 소리가 난 뒤 키를 누르면 됩니다.', vi:'Ở chế độ thả phím, nhấn giữ phím đã chọn để bắt đầu. Khi nghe âm báo, hãy thả ra nhanh nhất có thể. Chế độ nhấn phím chờ âm báo rồi mới nhấn.', th:'โหมดปล่อยปุ่ม: กดค้างปุ่มที่เลือกเพื่อเริ่ม เมื่อได้ยินเสียงให้ปล่อยปุ่มให้เร็วที่สุด โหมดกดปุ่มจะรอเสียงก่อนแล้วจึงกด', zh:'在放開按鍵模式中，按住選定的按鍵開始。聽到聲音後，請盡快放開。按下按鍵模式會等待聲音播放後再按下。' },
-        'Recent times by sound': { ko:'소리별 최근 기록', vi:'Các kết quả gần đây theo âm thanh', th:'เวลาล่าสุดแยกตามเสียง', zh:'依聲音分類的近期紀錄' }
+        'Overall average': { ko:'전체 평균', vi:'Trung bình tổng thể', th:'ค่าเฉลี่ยโดยรวม', zh:'整體平均' },
+        'In easy mode, press and hold your chosen key to start. When the sound plays, release it as quickly as possible.': { ko:'이지 모드에서는 선택한 키를 눌러 테스트를 시작하세요. 소리가 나면 최대한 빨리 키를 떼세요.', vi:'Ở chế độ dễ, nhấn giữ phím đã chọn để bắt đầu. Khi âm thanh phát, hãy thả phím nhanh nhất có thể.', th:'โหมดง่าย: กดค้างปุ่มที่เลือกเพื่อเริ่ม เมื่อเสียงดังให้ปล่อยปุ่มให้เร็วที่สุด', zh:'在簡單模式中，按住選定的按鍵開始。聲音播放後，請盡快放開按鍵。' },
+        'In hard mode, start with the button and wait without touching the key. After the sound begins, press and release the key.': { ko:'하드 모드에서는 버튼으로 시작한 뒤 소리가 날 때까지 키를 누르지 마세요. 소리가 난 후 키를 눌렀다가 떼세요.', vi:'Ở chế độ khó, hãy bắt đầu bằng nút và không chạm vào phím trước khi có âm thanh. Sau khi âm thanh bắt đầu, hãy nhấn rồi thả phím.', th:'โหมดยาก: เริ่มด้วยปุ่มและอย่าแตะปุ่มจนกว่าเสียงจะดัง หลังเสียงเริ่มให้กดแล้วปล่อยปุ่ม', zh:'在困難模式中，使用按鈕開始，聲音播放前不要碰按鍵。聲音開始後再按下並放開按鍵。' },
+        'Recent times by sound': { ko:'소리별 최근 기록', vi:'Các kết quả gần đây theo âm thanh', th:'เวลาล่าสุดแยกตามเสียง', zh:'依聲音分類的近期紀錄' },
+        'Clear all records': { ko:'모든 기록 삭제', vi:'Xóa tất cả kết quả', th:'ล้างบันทึกทั้งหมด', zh:'清除所有紀錄' }
       };
       const dynamicTranslations = {
         'Round complete.': { ko:'테스트가 끝났습니다.', vi:'Đã hoàn thành lượt.', th:'จบรอบทดสอบแล้ว', zh:'回合完成。' },
@@ -147,6 +155,8 @@
         'Audio is unavailable in this browser.': { ko:'이 브라우저에서는 오디오를 사용할 수 없습니다.', vi:'Âm thanh không khả dụng trong trình duyệt này.', th:'เบราว์เซอร์นี้ไม่รองรับเสียง', zh:'此瀏覽器無法使用音訊。' },
         'Try a current browser with audio enabled.': { ko:'오디오를 지원하는 최신 브라우저를 사용해 보세요.', vi:'Hãy thử trình duyệt hiện đại có bật âm thanh.', th:'ลองใช้เบราว์เซอร์รุ่นใหม่ที่เปิดใช้งานเสียง', zh:'請使用支援音訊的新版瀏覽器。' },
         'Round cancelled.': { ko:'테스트를 취소했습니다.', vi:'Đã hủy lượt.', th:'ยกเลิกรอบทดสอบแล้ว', zh:'已取消回合。' },
+        'Run cancelled.': { ko:'테스트가 취소되었습니다.', vi:'Đã hủy lượt.', th:'ยกเลิกรอบทดสอบแล้ว', zh:'回合已取消。' },
+        'You pressed the key before the sound.': { ko:'소리가 나기 전에 키를 눌렀습니다.', vi:'Bạn đã nhấn phím trước khi có âm thanh.', th:'คุณกดปุ่มก่อนเสียงดัง', zh:'你在聲音播放前按下了按鍵。' },
         'Listen for the tone.': { ko:'소리에 귀 기울이세요.', vi:'Hãy lắng nghe âm báo.', th:'ฟังเสียงสัญญาณ', zh:'請聆聽提示音。' },
         'Keep your hands ready.': { ko:'키를 누를 준비를 하세요.', vi:'Hãy sẵn sàng với tay trên phím.', th:'เตรียมมือให้พร้อม', zh:'準備好按鍵。' },
         'Hold steady and listen.': { ko:'키를 누른 채 소리에 귀 기울이세요.', vi:'Giữ phím và lắng nghe.', th:'กดค้างไว้และฟังเสียง', zh:'按住按鍵並聆聽。' },
@@ -159,26 +169,31 @@
       };
       const soundName = value => value === 'quiet' ? t('Quiet Tray', '조용한 쟁반') : value === 'chicken' ? t('Chicken', '닭') : value === 'tray2' ? t('Tray 2', '쟁반 2') : value === 'tray3' ? t('Tray 3', '쟁반 3') : t('Pink Octo', '핑크 문어');
       const updateSound = () => { cueAudio.src = activeSound === 'quiet' ? 'quiet%20tray.wav' : activeSound === 'chicken' ? 'chicken.wav' : activeSound === 'tray2' ? 'tray2.wav' : activeSound === 'tray3' ? 'tray3.wav' : 'pink%20octo.wav'; cueAudio.load(); };
-      const chooseSound = () => { activeSound = sound.value === 'random' ? ['pink', 'quiet', 'chicken', 'tray2', 'tray3'][Math.floor(Math.random() * 5)] : sound.value; updateSound(); };
+      const chooseSound = () => { const sounds = ['pink', 'quiet', 'chicken', 'tray2', 'tray3']; if (sound.value === 'random2') { if (!soundBag.length) soundBag = [...sounds, ...sounds]; activeSound = soundBag.splice(Math.floor(Math.random() * soundBag.length), 1)[0]; } else activeSound = sound.value === 'random' ? sounds[Math.floor(Math.random() * sounds.length)] : sound.value; updateSound(); };
+      const handleSoundChange = () => { if (sound.value === 'random2') soundBag = []; if (sound.value !== 'random' && sound.value !== 'random2') activeSound = sound.value; updateSound(); };
       const updateVolume = () => { const level = Number(volume.value) / 100; volumeValue.textContent = `${volume.value}%`; cueAudio.volume = Math.min(1, level); };
+      const updateHint = () => { hint.textContent = action.value === 'hard' ? t('In hard mode, start with the button and wait without touching the key. After the sound begins, press and release the key.', '하드 모드에서는 버튼으로 시작한 뒤 소리가 날 때까지 키를 누르지 마세요. 소리가 난 후 키를 눌렀다가 떼세요.') : t('In easy mode, press and hold your chosen key to start. When the sound plays, release it as quickly as possible.', '이지 모드에서는 선택한 키를 눌러 테스트를 시작하세요. 소리가 나면 최대한 빨리 키를 떼세요.'); };
       const t = (en, ko) => { if (language.value === 'ko') return ko; if (language.value === 'en') return en; if (/^Hold /.test(en)) return language.value === 'vi' ? 'Giữ phím để bắt đầu lượt.' : language.value === 'th' ? 'กดค้างเพื่อเริ่มรอบ' : '按住按鍵開始回合。'; if (/^Release /.test(en)) return language.value === 'vi' ? `Thả ${en.slice(8, -1)}.` : language.value === 'th' ? `ปล่อย ${en.slice(8, -1)}` : `放開 ${en.slice(8, -1)}。`; if (/^Press /.test(en)) return language.value === 'vi' ? `Nhấn ${en.slice(6, -1)}.` : language.value === 'th' ? `กด ${en.slice(6, -1)}` : `按下 ${en.slice(6, -1)}。`; return (dynamicTranslations[en] && dynamicTranslations[en][language.value]) || (uiTranslations[en] && uiTranslations[en][language.value]) || en; };
       function applyLanguage() {
         const ko = language.value === 'ko'; document.documentElement.lang = language.value === 'zh' ? 'zh-Hant' : language.value;
         document.querySelectorAll('[data-en][data-ko]').forEach(el => { const translated = uiTranslations[el.dataset.en]?.[language.value]; el.textContent = translated || (ko ? el.dataset.ko : el.dataset.en); });
         language.setAttribute('aria-label', t('Language', '언어'));
         sound.setAttribute('aria-label', t('Sound', '소리'));
+        clearRecords.setAttribute('aria-label', t('Clear all records', '모든 기록 삭제'));
+        clearRecords.title = t('Clear all records', '모든 기록 삭제');
         document.title = t('Soundcheck — Auditory reaction time', '사운드체크 — 청각 반응 속도');
         updateKey();
         updateSound();
+        updateHint();
         if (trials.length && result.classList.contains('show')) resultLabel.textContent = `${soundName(trials[0].sound)} · ${t('Your reaction time', '반응 시간')}`;
         if (state === 'idle') { status.textContent = t('Ready when you are.', '준비되면 시작하세요.'); instruction.textContent = t('Choose your settings, then start a round.', '설정을 선택한 뒤 테스트를 시작하세요.'); }
         if (state === 'done') { status.textContent = t('Round complete.', '테스트가 끝났습니다.'); instruction.textContent = t('Start another round whenever you are ready.', '준비되면 다시 시작하세요.'); }
         showHistory();
       }
-      const setState = (next, message, detail = '') => { state = next; status.textContent = message; instruction.textContent = detail; orb.className = 'orb' + ((next === 'waiting' || next === 'cue') ? ' ready' : next === 'done' ? ' done' : ''); };
+      const setState = (next, message, detail = '') => { state = next; status.classList.remove('failure'); status.textContent = message; instruction.textContent = detail; orb.className = 'orb' + ((next === 'waiting' || next === 'cue') ? ' ready' : next === 'done' ? ' done' : ''); };
       const isTarget = e => e.code === key.code || (key.code === 'ShiftLeft' && e.key === 'Shift');
       const updateKey = () => { keyDisplay.textContent = key.label === 'Shift' && language.value === 'ko' ? 'Shift' : key.label; changeKey.setAttribute('aria-label', `${t('Change reaction key', '반응 키 변경')}. ${t('Current key', '현재 키')}: ${key.label}`); };
-      const showHistory = () => { history.replaceChildren(); if (!trials.length) return; const h = document.createElement('h2'); h.textContent = t('Recent times by sound', '소리별 최근 기록'); history.append(h); ['pink', 'quiet', 'chicken', 'tray2', 'tray3'].forEach(category => { const values = trials.filter(trial => trial.sound === category).slice(0, 5); if (!values.length) return; const heading = document.createElement('h3'); heading.textContent = soundName(category); const list = document.createElement('ol'); values.forEach(trial => { const li = document.createElement('li'); li.textContent = `${trial.ms} ms`; list.append(li); }); history.append(heading, list); }); };
+      const showHistory = () => { history.replaceChildren(); clearRecords.hidden = !trials.length; if (!trials.length) return; const h = document.createElement('h2'); h.textContent = t('Recent times by sound', '소리별 최근 기록'); history.append(h); ['pink', 'quiet', 'chicken', 'tray2', 'tray3'].forEach(category => { const values = trials.filter(trial => trial.sound === category).slice(0, 5); if (!values.length) return; const heading = document.createElement('h3'); heading.textContent = soundName(category); const list = document.createElement('ol'); values.forEach(trial => { const li = document.createElement('li'); li.textContent = `${trial.ms} ms`; list.append(li); }); history.append(heading, list); }); };
       function beep() {
         cueAudio.volume = Math.min(1, Number(volume.value) / 100);
         cueAudio.muted = false;
@@ -208,11 +223,11 @@
         cueAudio.volume = 0;
         try {
           const unlockPlayback = cueAudio.play();
-          if (unlockPlayback && typeof unlockPlayback.then === 'function') unlockPlayback.then(() => { cueAudio.pause(); cueAudio.currentTime = 0; cueAudio.volume = previousVolume; }).catch(() => { cueAudio.volume = previousVolume; });
+          if (unlockPlayback && typeof unlockPlayback.then === 'function') audioUnlockPromise = unlockPlayback.then(() => { cueAudio.pause(); cueAudio.currentTime = 0; cueAudio.volume = previousVolume; }, () => { cueAudio.volume = previousVolume; });
         } catch (_) { cueAudio.volume = previousVolume; }
       }
-      function cue() { if (!beep()) return; cueAt = performance.now(); state = 'cue'; }
-      function finish() { const ms = Math.max(0, Math.round(performance.now() - cueAt)); trials.unshift({ sound: activeSound, ms }); result.classList.add('show'); resultLabel.textContent = `${soundName(activeSound)} · ${t('Your reaction time', '반응 시간')}`; timeDisplay.textContent = `${ms} ms`; showHistory(); setState('done', t('Round complete.', '테스트가 끝났습니다.'), t('Start another round whenever you are ready.', '준비되면 다시 시작하세요.')); start.hidden = false; cancel.hidden = true; }
+      function cue() { if (audioUnlockPromise) { audioUnlockPromise.then(() => { audioUnlockPromise = null; if (state === 'waiting') cue(); }, () => { audioUnlockPromise = null; if (state === 'waiting') cue(); }); return; } if (!beep()) return; cueAt = performance.now(); state = 'cue'; }
+      function finish() { const ms = Math.max(0, Math.round(performance.now() - cueAt)); const previousMaster = getMasterAverage(); trials.unshift({ sound: activeSound, ms }); const currentMaster = getMasterAverage(); result.classList.add('show'); resultLabel.textContent = `${soundName(activeSound)} · ${t('Your reaction time', '반응 시간')}`; timeDisplay.textContent = `${ms} ms`; masterAverageDisplay.textContent = `${Math.round(currentMaster)} ms`; masterChangeDisplay.className = 'master-change'; if (previousMaster !== null) { const change = currentMaster - previousMaster; const roundedChange = Math.round(change); masterChangeDisplay.textContent = `(${roundedChange > 0 ? '+' : roundedChange < 0 ? '−' : '±'}${Math.abs(roundedChange)} ms)`; if (roundedChange < 0) masterChangeDisplay.classList.add('improved'); else if (roundedChange > 0) masterChangeDisplay.classList.add('worse'); } else masterChangeDisplay.textContent = ''; showHistory(); setState('done', t('Round complete.', '테스트가 끝났습니다.'), t('Start another round whenever you are ready.', '준비되면 다시 시작하세요.')); start.hidden = false; cancel.hidden = true; }
       function begin() {
         chooseSound();
         unlockAudio();
@@ -221,12 +236,14 @@
         else { setState('waiting', t('Listen for the tone.', '소리에 귀 기울이세요.'), t('Keep your hands ready.', '키를 누를 준비를 하세요.')); timer = setTimeout(cue, 2000 + Math.random() * 4000); }
       }
       function stop() { clearTimeout(timer); if (audioContext) audioContext.suspend().catch(() => {}); setState('idle', t('Round cancelled.', '테스트를 취소했습니다.'), t('Start a new round whenever you are ready.', '준비되면 다시 시작하세요.')); start.hidden = false; cancel.hidden = true; }
+      function cancelEarly() { clearTimeout(timer); held = false; if (audioContext) audioContext.suspend().catch(() => {}); setState('idle', t('Run cancelled.', '테스트가 취소되었습니다.'), t('You pressed the key before the sound.', '소리가 나기 전에 키를 눌렀습니다.')); status.classList.add('failure'); start.hidden = false; cancel.hidden = true; }
       start.addEventListener('click', begin); cancel.addEventListener('click', stop);
-      sound.addEventListener('change', chooseSound);
+      clearRecords.addEventListener('click', () => { trials = []; result.classList.remove('show'); masterAverageDisplay.textContent = '—'; masterChangeDisplay.textContent = ''; showHistory(); setState('idle', t('Ready when you are.', '준비되면 시작하세요.'), t('Choose your settings, then start a round.', '설정을 선택한 뒤 테스트를 시작하세요.')); });
+      sound.addEventListener('change', handleSoundChange);
       changeKey.addEventListener('click', () => { captureKey = true; changeKey.textContent = t('Press any key…', '사용할 키를 누르세요…'); status.textContent = t('Choose a key', '키를 선택하세요'); instruction.textContent = t('Press the key you want to use for your reaction.', '반응 측정에 사용할 키를 누르세요.'); });
       language.addEventListener('change', applyLanguage);
       volume.addEventListener('input', updateVolume);
-      action.addEventListener('change', () => { if (state !== 'idle' && state !== 'done') stop(); instruction.textContent = 'Settings updated. Start a round when ready.'; });
+      action.addEventListener('change', () => { if (state !== 'idle' && state !== 'done') stop(); updateHint(); instruction.textContent = t('Settings updated. Start a round when ready.', '설정이 업데이트되었습니다. 준비되면 테스트를 시작하세요.'); });
       document.addEventListener('keydown', e => {
         if (captureKey) { e.preventDefault(); if (['Alt','Meta'].includes(e.key)) return; key = { code:e.code, label:e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key }; captureKey = false; changeKey.textContent = t('Change key…', '키 변경…'); updateKey(); status.textContent = t('Key updated', '키를 변경했습니다'); instruction.textContent = t('Start a round when you are ready.', '준비되면 테스트를 시작하세요.'); return; }
         if (!isTarget(e) || e.repeat) return;
@@ -238,10 +255,11 @@
           timer = setTimeout(cue, 2000 + Math.random() * 4000);
           return;
         }
+        if (state === 'waiting' && action.value === 'hard') { cancelEarly(); return; }
         if (state === 'arming') { held = true; setState('waiting', t('Hold steady and listen.', '키를 누른 채 소리에 귀 기울이세요.'), t('The sound will play after a short, random pause.', '잠시 기다리면 무작위 시점에 소리가 납니다.')); timer = setTimeout(cue, 2000 + Math.random() * 4000); }
-        else if (state === 'cue' && action.value === 'press') { e.preventDefault(); finish(); }
+        else if (state === 'cue' && action.value === 'hard') { e.preventDefault(); held = true; }
       });
-      document.addEventListener('keyup', e => { if (captureKey || !isTarget(e)) return; if (state === 'cue' && action.value === 'release' && held) finish(); if (state === 'arming' || state === 'waiting' && action.value === 'release') { held = false; clearTimeout(timer); if (state === 'waiting') setState('arming', t(`Hold ${key.label} to arm the round.`, `${key.label} 키를 누른 채로 기다리세요.`), t('Keep holding until the sound plays, then release.', '소리가 날 때까지 누르고 있다가 키를 떼세요.')); } });
+      document.addEventListener('keyup', e => { if (captureKey || !isTarget(e)) return; if (state === 'cue' && (action.value === 'release' || action.value === 'hard') && held) finish(); if (state === 'arming' || state === 'waiting' && action.value === 'release') { held = false; clearTimeout(timer); if (state === 'waiting') setState('arming', t(`Hold ${key.label} to arm the round.`, `${key.label} 키를 누른 채로 기다리세요.`), t('Keep holding until the sound plays, then release.', '소리가 날 때까지 누르고 있다가 키를 떼세요.')); } });
       applyLanguage();
       updateVolume();
     })();
